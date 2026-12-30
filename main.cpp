@@ -21,15 +21,17 @@ using namespace winrt;
 using namespace Microsoft::UI::Xaml;
 using namespace Microsoft::UI::Xaml::Controls;
 #include "Icons.h"
+#include "Update.h"
 bool exiting=false, expanded=false, userSized=false;
 inline void fitRows(bool initial=false){
     if(!initial && (IsZoomed(panel)||IsIconic(panel)))return;
     auto dpi=GetDpiForWindow(panel);
     RECT r{};GetWindowRect(panel,&r);
     int width=initial?MulDiv(584,dpi,96):r.right-r.left;
-    int minimum=MulDiv(expanded?340:224,dpi,96);
+    int minimum=MulDiv((expanded?340:224)+(width<MulDiv(550,dpi,96)?90:0),dpi,96);
     if(!initial && userSized && r.bottom-r.top>=minimum)return;
     int height=userSized?minimum:MulDiv(238+(expanded?306:0)+58*int(std::min<size_t>(6,guard.targets.size())),dpi,96);
+    height=std::max(height,minimum);
     MONITORINFO monitor{sizeof(monitor)};
     if(GetMonitorInfoW(MonitorFromWindow(panel,MONITOR_DEFAULTTONEAREST),&monitor))
         height=std::min(height,int(monitor.rcWork.bottom-monitor.rcWork.top));
@@ -37,10 +39,29 @@ inline void fitRows(bool initial=false){
 }
 LRESULT CALLBACK panelProc(HWND h,UINT m,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR){
     if(m==WM_CLOSE && !exiting && IsWindow(listener)){ShowWindow(h,SW_HIDE);return 0;}
-    if(m==WM_SIZING)userSized=true;
+    if(m==WM_SIZING){
+        userSized=true;
+        auto r=reinterpret_cast<RECT*>(l);
+        auto dpi=GetDpiForWindow(h);
+        if(r->right-r->left<MulDiv(550,dpi,96)){
+            int needed=MulDiv(expanded?430:314,dpi,96);
+            if(r->bottom-r->top<needed){
+                if(w==WMSZ_TOP||w==WMSZ_TOPLEFT||w==WMSZ_TOPRIGHT)r->top=r->bottom-needed;
+                else r->bottom=r->top+needed;
+                return TRUE;
+            }
+        }
+    }
+    if(m==WM_WINDOWPOSCHANGING && !IsZoomed(h) && !IsIconic(h)){
+        auto p=reinterpret_cast<WINDOWPOS*>(l);
+        auto dpi=GetDpiForWindow(h);
+        if(!(p->flags&SWP_NOSIZE) && p->cx>0 && p->cy>0 && p->cx<MulDiv(550,dpi,96))
+            p->cy=std::max(p->cy,MulDiv(expanded?430:314,dpi,96));
+    }
     if(m==WM_GETMINMAXINFO){
         auto mm=reinterpret_cast<MINMAXINFO*>(l);
-        mm->ptMinTrackSize={MulDiv(550,GetDpiForWindow(h),96),MulDiv(expanded?340:224,GetDpiForWindow(h),96)};
+        auto dpi=GetDpiForWindow(h);
+        mm->ptMinTrackSize={MulDiv(360,dpi,96),MulDiv(expanded?340:224,dpi,96)};
         return 0;
     }
     return DefSubclassProc(h,m,w,l);
@@ -82,18 +103,18 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
   <RowDefinition Height="Auto"/>
  </Grid.RowDefinitions>
  <StackPanel Spacing="10">
-  <Grid ColumnSpacing="10">
+  <Grid x:Name="Header" ColumnSpacing="10" RowSpacing="4">
    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <FontIcon Glyph="&#xE765;" FontSize="22" VerticalAlignment="Center" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-   <TextBlock Grid.Column="1" Text="@title@" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+   <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" Text="@title@" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
    <ComboBox x:Name="Language" Grid.Column="2" Width="126" VerticalAlignment="Center" AutomationProperties.Name="@language@" ToolTipService.ToolTip="@language@"/>
    <ToggleSwitch Grid.Column="3" x:Name="Enabled" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" AutomationProperties.Name="@title@"/>
   </Grid>
   <StackPanel Spacing="6">
   <Grid x:Name="SteamRow" Padding="12,9" ColumnSpacing="10" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-   <ToggleSwitch x:Name="SteamSwitch" MinWidth="0" OnContent="" OffContent="" VerticalAlignment="Center" AutomationProperties.Name="@steam@"/>
-   <Button Grid.Column="1" x:Name="ExpandSteam" Background="Transparent" BorderThickness="0" Padding="0" Height="32" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="@expand@">
+   <ToggleSwitch x:Name="SteamSwitch" Width="42" MinWidth="0" OnContent="" OffContent="" VerticalAlignment="Center" AutomationProperties.Name="@steam@"/>
+   <Button Grid.Column="1" x:Name="ExpandSteam" Background="Transparent" BorderThickness="0" Padding="10,0" Height="32" MinWidth="0" HorizontalAlignment="Left" HorizontalContentAlignment="Left" AutomationProperties.Name="@expand@">
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
      <TextBlock x:Name="SteamInfo" Text="Steam" FontWeight="SemiBold" VerticalAlignment="Center" FontSize="14"/>
      <FontIcon x:Name="Chevron" FontSize="11" Glyph="&#xE70D;" VerticalAlignment="Center"/>
@@ -101,7 +122,7 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
    </Button>
    <ComboBox Grid.Column="2" x:Name="SteamLayout" Width="150" VerticalAlignment="Center" AutomationProperties.Name="@layout@"/>
    <ToggleButton Grid.Column="3" x:Name="SteamLock" Width="34" Height="32" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="@lock@"><FontIcon FontSize="15"/></ToggleButton>
-   <ToggleButton Grid.Column="4" Width="70" x:Name="Blacklist" Content="@blacklist@" Padding="4,0" Height="32" VerticalAlignment="Center"/>
+   <ToggleButton Grid.Column="4" Width="78" x:Name="Blacklist" Content="@blacklist@" Padding="4,0" Height="32" VerticalAlignment="Center"/>
   </Grid>
   <StackPanel x:Name="LibraryPanel" Spacing="6" Padding="12,6,12,6" Visibility="Collapsed">
    <Grid ColumnSpacing="8">
@@ -138,10 +159,49 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
                 buildUI(false);
             });
         });
+        auto header=ui.FindName(L"Header").as<Grid>();
+        auto steamRow=ui.FindName(L"SteamRow").as<Grid>();
         auto enabled=ui.FindName(L"Enabled").as<ToggleSwitch>();
 
         
         auto rows=ui.FindName(L"Rows").as<StackPanel>();
+        auto adapt=[](Grid const& grid,bool heading,bool compact){
+            auto children=grid.Children();
+
+            auto rowDefs=grid.RowDefinitions();
+            if((rowDefs.Size()>0)==compact)return;
+            if(compact){
+                RowDefinition top,bottom;top.Height(GridLengthHelper::Auto());bottom.Height(GridLengthHelper::Auto());
+                rowDefs.Append(top);rowDefs.Append(bottom);grid.RowSpacing(6);
+            }else{rowDefs.Clear();grid.RowSpacing(0);}
+            for(uint32_t i=0;i<children.Size();i++){
+                auto child=children.GetAt(i).as<FrameworkElement>();
+                Grid::SetColumnSpan(child,1);Grid::SetColumn(child,i);Grid::SetRow(child,0);
+            }
+            if(heading){
+                auto langBox=children.GetAt(2).as<ComboBox>();
+                if(compact){
+                    Grid::SetColumnSpan(children.GetAt(1).as<FrameworkElement>(),2);
+                    Grid::SetRow(langBox,1);Grid::SetColumn(langBox,0);Grid::SetColumnSpan(langBox,4);
+                }
+                langBox.HorizontalAlignment(compact?HorizontalAlignment::Left:HorizontalAlignment::Stretch);
+            }else{
+                auto picker=children.GetAt(2).as<ComboBox>();
+                if(compact){
+                    Grid::SetColumnSpan(children.GetAt(1).as<FrameworkElement>(),4);
+                    Grid::SetRow(picker,1);Grid::SetColumn(picker,0);Grid::SetColumnSpan(picker,3);
+                    Grid::SetRow(children.GetAt(3).as<FrameworkElement>(),1);
+                    Grid::SetRow(children.GetAt(4).as<FrameworkElement>(),1);
+                }
+                picker.Width(compact?std::numeric_limits<double>::quiet_NaN():150.0);
+                picker.HorizontalAlignment(HorizontalAlignment::Stretch);
+            }
+        };
+        ui.SizeChanged([header,steamRow,rows,adapt](auto&&,SizeChangedEventArgs const& e){
+            bool narrow=e.NewSize().Width<532;
+            adapt(header,true,narrow);adapt(steamRow,false,narrow);
+            for(auto const& row:rows.Children())adapt(row.as<Grid>(),false,narrow);
+        });
         refresh=[=]{
             enabled.IsOn(guard.enabled);
             
@@ -181,7 +241,8 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
         auto steamLayout=ui.FindName(L"SteamLayout").as<ComboBox>();
         auto steamLock=ui.FindName(L"SteamLock").as<Primitives::ToggleButton>();
         bind(steamLayout,steamLock,guard.automatic,L"");
-        auto art=std::make_shared<icons::Cache>();auto rebuild=[rows,bind,art]{
+        auto art=std::make_shared<icons::Cache>();
+        auto rebuild=[rows,bind,art,adapt,steamRow]{
             rows.Children().Clear();
 
             for(auto const& rule:guard.targets){auto name=rule.name;
@@ -192,7 +253,7 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
 <TextBlock Grid.Column="1" VerticalAlignment="Center" TextLineBounds="Tight" MaxLines="1" TextTrimming="CharacterEllipsis"/>
 <ComboBox Grid.Column="2" Width="150" VerticalAlignment="Center" AutomationProperties.Name="@target@"/>
 <ToggleButton Grid.Column="3" Width="34" Height="32" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="@lock@"><FontIcon FontSize="15"/></ToggleButton>
-<Button Grid.Column="4" Height="32" Width="70" VerticalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="3,0" AutomationProperties.Name="@remove@">
+<Button Grid.Column="4" Height="32" Width="78" VerticalAlignment="Center" VerticalContentAlignment="Center" HorizontalContentAlignment="Center" Padding="3,0" AutomationProperties.Name="@remove@">
   <TextBlock Text="@remove@" TextLineBounds="Tight" VerticalAlignment="Center"/>
 </Button>
 </Grid>)X")).as<Grid>();
@@ -208,6 +269,7 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
                     std::erase_if(guard.targets,[&](auto& r){return same(r.name,name);});container.Children().RemoveAt(idx);resetGuard();fitRows();
 
                 });
+                adapt(row,false,steamRow.RowDefinitions().Size()>0);
                 rows.Children().Append(row);
             }
         };
@@ -322,6 +384,12 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
         fitRows(true);
         SendMessageW(panel,WM_SETICON,ICON_SMALL,(LPARAM)icon.hIcon);
         SendMessageW(panel,WM_SETICON,ICON_BIG,(LPARAM)LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCE(101)));
+#ifndef TEST_STEAM_VIEW
+        window.Activated([this](auto&&,WindowActivatedEventArgs const& args){
+            if(args.WindowActivationState()!=WindowActivationState::Deactivated)
+                window.DispatcherQueue().TryEnqueue([this]{updates::check(window);});
+        });
+#endif
         window.Activate();
 #ifdef TEST_STEAM_VIEW
         auto validate=[=]{
@@ -367,6 +435,20 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
         timer.Interval(std::chrono::milliseconds(350));
         timer.Tick([=,this,keep=timer,step=0](auto&&,auto&&) mutable {
             (void)keep;
+            auto page=window.Content().as<FrameworkElement>();
+            auto steam=page.FindName(L"SteamRow").as<Grid>();
+            auto top=page.FindName(L"Header").as<Grid>();
+            std::ofstream metrics("bounds.log",std::ios::app);
+            metrics<<"step "<<step<<" width "<<page.ActualWidth()<<" height "<<page.ActualHeight()<<" rows "<<steam.RowDefinitions().Size()<<std::endl;
+            for(auto group:{top,steam}){
+                for(auto const& node:group.Children()){
+                    auto child=node.as<FrameworkElement>();
+                    auto pos=child.TransformToVisual(group).TransformPoint({0,0});
+                    metrics<<pos.X<<"+"<<child.ActualWidth()<<" ";
+                    if(pos.X< -1||pos.X+child.ActualWidth()>group.ActualWidth()+1||child.ActualWidth()<1){metrics<<"overflow"<<std::endl;ExitProcess(12);}
+                }
+                metrics<<std::endl;
+            }
             if(step>=3){
                 auto currentUI=window.Content().as<FrameworkElement>();
                 auto picker=currentUI.FindName(L"Language").as<ComboBox>();
@@ -395,7 +477,7 @@ struct App : ApplicationT<App,Markup::IXamlMetadataProvider> {
             trace<<"client "<<ui.ActualWidth()<<" x "<<ui.ActualHeight()<<" margins "<<pos.X<<" / "<<ui.ActualWidth()-row.ActualWidth()-pos.X<<" list "<<viewport.ActualHeight()<<" extent "<<viewport.ExtentHeight()<<std::endl;
             if(++step==3){languages.SelectedIndex(4);return;}
             userSized=true;
-            SetWindowPos(panel,nullptr,0,0,MulDiv(step==1?1080:550,dpi,96),MulDiv(step==1?660:340,dpi,96),SWP_NOZORDER|SWP_NOMOVE|SWP_NOACTIVATE);
+            SetWindowPos(panel,nullptr,0,0,MulDiv(step==1?1080:360,dpi,96),MulDiv(step==1?660:340,dpi,96),SWP_NOZORDER|SWP_NOMOVE|SWP_NOACTIVATE);
         });
         timer.Start();
 #endif
@@ -413,6 +495,12 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,LPWSTR,int){
     }
     try {
         initConfig();
+#ifdef TEST_STEAM_VIEW
+        guard.library.enabled=true;
+        guard.library.games={{L"1151340",L"Fallout 76",L""}};
+        for(int i=1;i<40;++i)
+            guard.library.games.push_back({std::to_wstring(i),L"Test game "+std::to_wstring(i),L""});
+#endif
 #ifdef DUMBIME_SHARED
         Runtime runtime;
         if(FAILED(runtime.start())){

@@ -19,6 +19,8 @@ Use the top-right menu to choose English, Simplified Chinese, Traditional Chines
 
 Closing the window keeps DumbIME running in the system tray. Right-click the tray icon to pause or quit.
 
+DumbIME checks GitHub for stable releases on launch or when you return to the window, at most once an hour per session. Choose **Download update**, quit from the tray, then replace DumbIME.exe. **Remind me later** pauses reminders for 24 hours.
+
 ## Development
 
 Windows 11 x64 / C++20 / WinUI 3

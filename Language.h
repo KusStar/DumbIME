@@ -18,6 +18,10 @@ inline void selectCode(std::wstring_view value){
 }
 struct Entry {PCWSTR key;PCWSTR labels[4];};
 inline constexpr Entry table[]={
+    {L"updateTitle",{L"发现新版本",L"有可用更新",L"Update available",L"新しいバージョン"}},
+    {L"download",{L"下载更新",L"下載更新",L"Download update",L"ダウンロード"}},
+    {L"later",{L"下次再说",L"稍後提醒",L"Remind me later",L"後で通知"}},
+    {L"updateHint",{L"下载后，从托盘退出并替换 DumbIME.exe。",L"下載後，從系統匣結束程式並替換 DumbIME.exe。",L"After downloading, quit from the system tray and replace DumbIME.exe.",L"ダウンロード後、タスクトレイから終了し、DumbIME.exe を置き換えてください。"}},
     {L"system",{L"跟随系统", L"系統預設", L"System", L"システム"}},
     {L"language",{L"界面语言", L"介面語言", L"Display language", L"表示言語"}},
     {L"title",{L"自动切换输入法", L"自動切換輸入法", L"Auto-switch layouts", L"入力方式の自動切替"}},

@@ -20,7 +20,16 @@ static BOOL post(HWND,UINT m,WPARAM,LPARAM l){assert(m==WM_INPUTLANGCHANGEREQUES
 #define SystemParametersInfoW(a,b,c,d) FALSE
 #define GetGUIThreadInfo(a,b) FALSE
 #include "Guard.h"
+#include "UpdateVersion.h"
 int main(int argc,char** argv){
+    using updates::parse;
+    assert(parse(L"v1.10.0")>parse(L"v1.9.9"));
+    assert(parse(L"v2.0.0")>parse(L"v1.99.99"));
+    assert(parse(updates::version)>updates::Version{});
+    for(auto s:{L"v9.1",L"v2.3.4-beta",L"v2.3.4/",L"v4..2",L"v4.1.2.3",L"v000.1.0"})
+        assert(parse(s)==updates::Version{});
+    assert(!updates::due(1000,87400)&&updates::due(87400,87400));
+    std::cout<<"PASS: update versions and reminders\n";
  assert(lang::detect(0x804)==1 && lang::detect(0x404)==2 && lang::detect(0xc04)==2);
  assert(lang::detect(0x409)==3 && lang::detect(0x411)==4 && lang::detect(0x407)==3);
  for(int i=1;i<=4;++i){
