@@ -1,0 +1,16 @@
+/bin/
+/build/
+/deps/
+/release/
+/.vs/
+*.ini
+*.log
+*.bak
+*.user
+*.pdb
+*.obj
+*.exe
+*.dll
+*.res
+.env
+.env.*
