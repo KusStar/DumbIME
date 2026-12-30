@@ -2,6 +2,7 @@
   <img src="assets/DumbIME.png" width="88" alt="DumbIME Logo">
 </p>
 <h1 align="center">DumbIME</h1>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 <p align="center">按应用自动切换 Windows 输入法。游戏里固定英文，切回记事本用中文。</p>
 
 <p align="center">
