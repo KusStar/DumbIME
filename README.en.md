@@ -2,7 +2,7 @@
   <img src="assets/DumbIME.png" width="88" alt="DumbIME logo">
 </p>
 <h1 align="center">DumbIME</h1>
-<p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
+<p align="center"><a href="README.md">简体中文</a> / <strong>English</strong></p>
 <p align="center">Switch keyboard layouts automatically on Windows. Keep English locked in games and switch to Chinese when you open Notepad.</p>
 
 <p align="center">
@@ -11,7 +11,9 @@
 
 ## Quick start
 
-1. Click **Add app** (添加应用), select an `.exe`, and choose a keyboard layout.
+Use the top-right menu to choose English, Simplified Chinese, Traditional Chinese, or Japanese. By default, DumbIME follows the Windows display language and falls back to English.
+
+1. Click **Add app**, select an `.exe`, and choose a keyboard layout.
 2. **Lock** the layout to keep it active, or **unlock** it to switch only when the app gains focus. When you leave the app, DumbIME tries to restore your previous layout.
 3. Turn on **Steam** to apply one rule to your library. Expand the list and click the block icon next to a game to exclude it from automatic switching. Click again to undo.
 
@@ -19,7 +21,7 @@ Closing the window keeps DumbIME running in the system tray. Right-click the tra
 
 ## Development
 
-Windows 11 x64 · C++20 · WinUI 3
+Windows 11 x64 / C++20 / WinUI 3
 
 Run these commands from the repository root in Visual Studio's x64 Developer PowerShell.
 

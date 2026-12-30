@@ -2,7 +2,7 @@
   <img src="assets/DumbIME.png" width="88" alt="DumbIME Logo">
 </p>
 <h1 align="center">DumbIME</h1>
-<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+<p align="center"><strong>简体中文</strong> / <a href="README.en.md">English</a></p>
 <p align="center">按应用自动切换 Windows 输入法。游戏里固定英文，切回记事本用中文。</p>
 
 <p align="center">
@@ -10,6 +10,8 @@
 </p>
 
 ## 使用
+
+右上角可切换简体中文、繁体中文、English 和日本語。默认跟随 Windows 显示语言，未支持的语言回退到英文。
 
 1. 打开 DumbIME，点击 **添加应用**，选择 `.exe` 和输入法。
 2. **锁定**会保持所选输入法，**解锁**只在切入应用时切换一次。离开时尝试恢复原来的输入法。
@@ -19,7 +21,7 @@
 
 ## 开发
 
-Windows 11 x64 · C++20 · WinUI 3
+Windows 11 x64 / C++20 / WinUI 3
 
 在 Visual Studio 的 x64 开发者 PowerShell 中运行：
 

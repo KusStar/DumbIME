@@ -21,6 +21,16 @@ static BOOL post(HWND,UINT m,WPARAM,LPARAM l){assert(m==WM_INPUTLANGCHANGEREQUES
 #define GetGUIThreadInfo(a,b) FALSE
 #include "Guard.h"
 int main(int argc,char** argv){
+ assert(lang::detect(0x804)==1 && lang::detect(0x404)==2 && lang::detect(0xc04)==2);
+ assert(lang::detect(0x409)==3 && lang::detect(0x411)==4 && lang::detect(0x407)==3);
+ for(int i=1;i<=4;++i){
+    lang::selectCode(lang::codes[i]);assert(lang::choice==i);
+    for(auto const& row:lang::table)assert(*tr(row.key) && lang::markup(L"@"+wstring(row.key)+L"@")==row.labels[i-1]);
+    assert(lang::counts(L"stats",2,40).find(L"40")!=wstring::npos);
+    assert(available()[1].label==tr(L"us"));
+ }
+ lang::selectCode(L"invalid");assert(lang::choice==0);
+ std::cout<<"PASS: locale detection, fallback, translations, layouts\n";
  Guard b;
  b.library.games.push_back({L"1151340",L"Fallout 76",L"D:\\Games\\Fallout76\\"});
  wstring exe=L"d:\\games\\fallout76\\bin\\App.exe";
@@ -59,5 +69,3 @@ int main(int argc,char** argv){
  for(int i=0;i<10;i++)g.tick(game);assert(requests==past);
  std::cout<<"PASS: default, Chinese, unavailable, match, ignore, switch, lock, restore, manual, pause, denied\n";
 }
-
-

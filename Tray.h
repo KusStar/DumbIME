@@ -34,6 +34,9 @@ inline void initConfig(){
         if(!out) throw std::runtime_error("config");
         return;
     }
+    wchar_t language[32]{};
+    GetPrivateProfileStringW(L"UI",L"Language",L"auto",language,32,configPath.c_str());
+    lang::selectCode(language);
     auto num=[](PCWSTR k,int def){return GetPrivateProfileIntW(L"Guard",k,def,configPath.c_str());};
     guard.enabled=num(L"Enabled",1)!=0;
     guard.library.enabled=num(L"Steam",0)!=0;
@@ -81,7 +84,7 @@ inline void save(){
         ok&=put(L"Fixed",key,item.fixed?L"1":L"0");
     }
     ok&=put(L"Guard",L"Count",std::to_wstring(guard.targets.size()));
-    if(!ok) MessageBoxW(panel,L"无法保存设置，请检查配置目录写入权限。",L"DumbIME",MB_OK);
+    if(!ok) MessageBoxW(panel,tr(L"saveError"),L"DumbIME",MB_OK);
 }
 inline void reveal(){
     ShowWindow(panel,SW_RESTORE);SetForegroundWindow(panel);
@@ -115,10 +118,10 @@ inline LRESULT CALLBACK trayProc(HWND h,UINT msg,WPARAM w,LPARAM l){
         if(l==WM_LBUTTONUP) reveal();
         if(l==WM_RBUTTONUP){
             HMENU menu=CreatePopupMenu();
-            AppendMenuW(menu,MF_STRING,1,L"打开 DumbIME");
-            AppendMenuW(menu,MF_STRING,2,guard.enabled?L"暂停自动切换":L"恢复自动切换");
+            AppendMenuW(menu,MF_STRING,1,tr(L"open"));
+            AppendMenuW(menu,MF_STRING,2,guard.enabled?tr(L"pause"):tr(L"resume"));
             AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-            AppendMenuW(menu,MF_STRING,3,L"退出");
+            AppendMenuW(menu,MF_STRING,3,tr(L"quit"));
             POINT pt{};GetCursorPos(&pt);SetForegroundWindow(h);
             int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,pt.x,pt.y,0,h,nullptr);
             DestroyMenu(menu);PostMessageW(h,WM_NULL,0,0);
@@ -147,14 +150,7 @@ inline void setupTray(){
 inline wstring pick(){
     wchar_t path[32768]{};
     OPENFILENAMEW dlg{sizeof dlg};dlg.hwndOwner=panel;
-    dlg.lpstrFilter=L"应用程序 (*.exe)\0*.exe\0\0";dlg.lpstrFile=path;dlg.nMaxFile=32768;
-    dlg.lpstrTitle=L"选择要自动切换输入法的应用";dlg.Flags=OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST;
+    dlg.lpstrFilter=lang::filter();dlg.lpstrFile=path;dlg.nMaxFile=32768;
+    dlg.lpstrTitle=tr(L"pick");dlg.Flags=OFN_FILEMUSTEXIST|OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST;
     return GetOpenFileNameW(&dlg)?wstring(path):L"";
 }
-
-
-
-
-
-
-

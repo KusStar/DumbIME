@@ -17,6 +17,8 @@
 
 ## 代码
 
+界面文案集中在 `Language.h`。配置文件的 `[UI]` 节使用 `Language=auto`、`zh-Hans`、`zh-Hant`、`en` 或 `ja`。界面语言与应用的键盘布局规则独立。
+
 - `main.cpp` 管理 WinUI 窗口、规则列表和黑名单。`Icons.h` 读取并缓存本地图标。
 - `Tray.h` 处理托盘、配置和前台窗口事件。`Guard.h` 通过 `WM_INPUTLANGCHANGEREQUEST` 请求切换键盘布局。
 - `Steam.h` 解析游戏库和安装清单。规则优先级为 Steam 黑名单 → 手动应用规则 → Steam 默认规则。

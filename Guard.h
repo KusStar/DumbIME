@@ -1,5 +1,6 @@
 #pragma once
 #include <windows.h>
+#include "Language.h"
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -35,11 +36,13 @@ inline std::vector<Layout> available(){
         auto id=static_cast<DWORD>(reinterpret_cast<ULONG_PTR>(keys[i]));
         wchar_t label[128]{};
         auto lang=LOWORD(id);
-        GetLocaleInfoW(MAKELCID(lang,SORT_DEFAULT),LOCALE_SLOCALIZEDDISPLAYNAME,label,128);
-        wstring title=id==0x04090409 ? L"英文（美国）" : id==0x08040804 ? L"中文（简体）" : *label?label:L"其他布局";
+        wchar_t locale[LOCALE_NAME_MAX_LENGTH]{};
+        if(LCIDToLocaleName(MAKELCID(lang,SORT_DEFAULT),locale,LOCALE_NAME_MAX_LENGTH,0))
+            GetLocaleInfoEx(locale,lang::current()==3?LOCALE_SENGLISHDISPLAYNAME:LOCALE_SLOCALIZEDDISPLAYNAME,label,128);
+        wstring title=id==0x04090409 ? tr(L"us") : id==0x08040804 ? tr(L"chinese") : *label?label:tr(L"other");
         if(HIWORD(id)!=lang || !*label) {
             wchar_t hex[12]{};
-            swprintf_s(hex,L" · %04X",unsigned(HIWORD(id)));
+            swprintf_s(hex,L" (%04X)",unsigned(HIWORD(id)));
             title+=hex;
         }
         out.push_back({keys[i],id,title});
@@ -104,7 +107,7 @@ struct Guard {
         return ok;
     }
     void tick(HWND h) {
-        if(!enabled){status=L"自动切换已暂停";return;}
+        if(!enabled){status=tr(L"paused");return;}
         if(!h) return;
         DWORD p=0,t=GetWindowThreadProcessId(h,&p);
         if(!t) return;
@@ -115,7 +118,7 @@ struct Guard {
                 last=h;tid=t;pid=p;
                 auto path=processPath(p);auto name=basenameOf(path);auto rule=choose(path);
                 if(!rule) {
-                    status=restored ? L"打开或切换到下列应用时，自动切换输入法。" : L"恢复失败，请检查程序权限";
+                    status=restored ? tr(L"idle") : tr(L"restore");
                     return;
                 }
                 app=name;lock=rule->fixed;desired=nullptr;label.clear();
@@ -126,21 +129,18 @@ struct Guard {
             }
         }
         if(app.empty()) return;
-        if(!desired || !saved) {status=L"所选输入法不可用，请重新选择";return;}
+        if(!desired || !saved) {status=tr(L"unavailable");return;}
         if(GetKeyboardLayout(tid)==desired) {
-            status=app+L"  ·  "+label;
+            status=app+L" — "+label;
             attempts=0;retry=0;
             if(!lock) attempts=4;
             return;
         }
-        if(!lock && attempts==4) {status=app+L"  ·  保留手动切换";return;}
-        if(attempts>=3) {status=L"切换失败，请检查应用与 DumbIME的权限";return;}
+        if(!lock && attempts==4) {status=app+tr(L"manual");return;}
+        if(attempts>=3) {status=tr(L"failure");return;}
         if(GetTickCount64()<retry || GetForegroundWindow()!=h) return;
         ++attempts;retry=GetTickCount64()+450;
-        if(send(inputWindow(h,tid),desired)) status=app+L"  ·  正在切换";
-        else {attempts=3;status=L"切换被拒绝，请检查应用与 DumbIME的权限";}
+        if(send(inputWindow(h,tid),desired)) status=app+tr(L"switching");
+        else {attempts=3;status=tr(L"denied");}
     }
 };
-
-
-
